@@ -11,8 +11,22 @@ A digital-products storefront (templates, e-books, courses, bundles) with a
    creates a Razorpay order, and returns the order ID + public key.
 3. Razorpay Checkout opens in the browser and collects payment.
 4. On success, the browser calls `POST /api/verify`. The server verifies the
-   HMAC-SHA256 signature and, only if valid, returns the **download links**
-   (kept private in `downloads.js`, never exposed before purchase).
+   HMAC-SHA256 signature and, only if valid, **records the order** and returns
+   the **download links** (kept private in `private/downloads.js`, never
+   exposed before purchase).
+5. Independently, Razorpay calls `POST /api/webhook` server-to-server. This is
+   the **backup source of truth**: the sale is recorded even if the buyer
+   closes the tab before step 4.
+
+## Endpoints
+
+| Method + path | Purpose |
+|---------------|---------|
+| `GET /api/config` | Public key + currency for the browser |
+| `POST /api/create-order` | Prices the cart server-side, creates a Razorpay order |
+| `POST /api/verify` | Verifies the payment signature, records the order, returns downloads |
+| `POST /api/webhook` | Razorpay server-to-server confirmation (verified against the webhook secret) |
+| `GET /api/order/:paymentId` | Look up a recorded order (e.g. to re-show downloads) |
 
 ## Files
 
@@ -21,9 +35,10 @@ A digital-products storefront (templates, e-books, courses, bundles) with a
 | `index.html` | Storefront markup (loads Razorpay Checkout + `catalog.js` + `store.js`) |
 | `store.js` | Cart UI + Razorpay Checkout flow |
 | `catalog.js` | **Shared** products/bundles/prices — used by browser *and* server |
-| `server.js` | Express backend: create-order, verify, config, static hosting |
+| `server.js` | Express backend: create-order, verify, webhook, order lookup, static hosting |
 | `private/downloads.js` | **Server-only** map of item → download URL (replace placeholders; blocked from HTTP access) |
-| `.env.example` | Where your Razorpay keys go |
+| `private/orders.js` | **Server-only** append-only order log (writes `private/orders.json`) |
+| `.env.example` | Where your Razorpay keys + webhook secret go |
 
 ## Run locally
 
@@ -42,15 +57,29 @@ to complete a payment without real money.
 > Without keys the site still loads and the cart works; checkout returns a clear
 > "not configured" message.
 
+## Setting up the webhook (recommended)
+
+The webhook ensures no paid order is lost. To enable it:
+
+1. In the Razorpay Dashboard → **Settings → Webhooks → Add New Webhook**.
+2. **Webhook URL:** `https://YOUR-DEPLOYED-URL/api/webhook`
+3. **Secret:** choose any strong value, and put the **same value** in your
+   environment as `RAZORPAY_WEBHOOK_SECRET`.
+4. **Active events:** subscribe to `payment.captured` and `order.paid`.
+5. Save. Recorded orders are written to `private/orders.json` (gitignored) and
+   can be looked up via `GET /api/order/:paymentId`.
+
+> Locally you can expose your server with a tunnel (e.g. `ngrok http 3000`) and
+> point the webhook URL at the tunnel to test end-to-end.
+
 ## Before going live
 
-1. Replace the placeholder URLs in `downloads.js` with your real files
+1. Replace the placeholder URLs in `private/downloads.js` with your real files
    (ideally signed/expiring links, e.g. S3 pre-signed URLs).
 2. Adjust products, bundles and prices in `catalog.js`.
-3. Swap TEST keys for LIVE keys in `.env`.
-4. (Recommended) Record orders in a database and email download links, and add
-   a [Razorpay webhook](https://razorpay.com/docs/webhooks/) as a backup source
-   of truth for successful payments.
+3. Swap TEST keys for LIVE keys in `.env` and use your LIVE webhook secret.
+4. (Optional, for scale) Move the order log from `private/orders.js` to a real
+   database, and email download links to buyers on a verified payment.
 
 ## Deploy on Render (Web Service — not a static site)
 
@@ -60,5 +89,10 @@ Because this project has a backend, deploy it as a **Web Service**:
 2. **Root Directory:** `01-digital-store`
 3. **Build Command:** `npm install`
 4. **Start Command:** `npm start`
-5. Add environment variables `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+5. Add environment variables `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+   (once you create the webhook) `RAZORPAY_WEBHOOK_SECRET`.
 6. Deploy. Render provides `PORT` automatically.
+
+> Note: on Render's default disk, `private/orders.json` is ephemeral and resets
+> on redeploys. For a durable order log, attach a Render Disk or move to a
+> database — the webhook + `/api/order` lookup keep working either way.

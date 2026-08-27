@@ -6,6 +6,8 @@
      GET  /api/config           -> public key + currency for the browser
      POST /api/create-order     -> creates a Razorpay order (server prices the cart)
      POST /api/verify           -> verifies the payment signature, returns downloads
+     POST /api/webhook          -> Razorpay server-to-server payment notifications
+     GET  /api/order/:paymentId -> look up a recorded order (re-show downloads)
 
    Security model:
    - The cart from the browser is a list of item IDs only. The server looks up
@@ -13,6 +15,9 @@
    - Payment authenticity is proven by HMAC-SHA256 over "order_id|payment_id"
      using your Razorpay key secret. Download links are only returned after
      that signature verifies.
+   - The webhook is verified against the RAW request body using the webhook
+     secret, and is the backup source of truth: a sale is recorded even if the
+     buyer closes the tab before the success screen.
    ========================================================================== */
 
 require("dotenv").config();
@@ -23,14 +28,21 @@ const Razorpay = require("razorpay");
 
 const catalog = require("./catalog");
 const DOWNLOADS = require("./private/downloads");
+const orders = require("./private/orders");
 
 const {
   RAZORPAY_KEY_ID,
   RAZORPAY_KEY_SECRET,
+  RAZORPAY_WEBHOOK_SECRET,
   PORT = 3000,
 } = process.env;
 
 const app = express();
+
+// The webhook MUST see the raw body to verify its signature, so register it
+// with express.raw() BEFORE the global express.json() parser below.
+app.post("/api/webhook", express.raw({ type: "*/*" }), handleWebhook);
+
 app.use(express.json());
 
 // Block direct access to server-only files/folders before static hosting.
@@ -101,6 +113,17 @@ app.post("/api/create-order", async (req, res) => {
   }
 });
 
+// Build the delivered download list for a set of item IDs (ignores unknown ids).
+function buildDownloads(ids) {
+  return (Array.isArray(ids) ? ids : [])
+    .filter(id => catalog.findItem(id))
+    .map(id => ({
+      id,
+      name: catalog.findItem(id).name,
+      url: DOWNLOADS[id] || null, // null => you haven't set a link for this item yet
+    }));
+}
+
 // Verify the payment signature, then return download links for the purchased items.
 app.post("/api/verify", (req, res) => {
   if (keysMissing(res)) return;
@@ -121,19 +144,104 @@ app.post("/api/verify", (req, res) => {
 
   if (!ok) return res.status(400).json({ verified: false, error: "Signature verification failed." });
 
-  // Payment is authentic. Deliver downloads for the purchased items.
+  // Payment is authentic. Record the order (backup source of truth) + deliver.
   const validIds = (Array.isArray(items) ? items : []).filter(id => catalog.findItem(id));
-  const downloads = validIds.map(id => ({
-    id,
-    name: catalog.findItem(id).name,
-    url: DOWNLOADS[id] || null, // null => you haven't set a link for this item yet
-  }));
+  const downloads = buildDownloads(validIds);
+  try {
+    orders.save({
+      paymentId: razorpay_payment_id,
+      orderId: razorpay_order_id,
+      items: validIds,
+      amount: catalog.totalFor(validIds),
+      currency: catalog.CURRENCY,
+      source: "verify",
+      status: "paid",
+    });
+  } catch (e) {
+    console.error("Could not record order on verify:", e.message);
+  }
 
-  // In production you'd also: record the order, email the links, etc.
   res.json({ verified: true, paymentId: razorpay_payment_id, downloads });
 });
+
+// Look up a recorded order (e.g. to re-show downloads after a refresh).
+app.get("/api/order/:paymentId", (req, res) => {
+  const order = orders.get(req.params.paymentId);
+  if (!order) return res.status(404).json({ error: "Order not found." });
+  res.json({
+    paymentId: order.paymentId,
+    items: order.items || [],
+    amount: order.amount,
+    currency: order.currency,
+    status: order.status,
+    downloads: buildDownloads(order.items || []),
+  });
+});
+
+// --------------------------------------------------------------------------
+// Razorpay webhook: server-to-server confirmation. Razorpay signs the RAW
+// body with your webhook secret (X-Razorpay-Signature). We verify it and
+// record the order, so a paid sale is never lost if the browser flow drops.
+// Configure at: Razorpay Dashboard → Settings → Webhooks (subscribe to
+// payment.captured and order.paid), using RAZORPAY_WEBHOOK_SECRET.
+// --------------------------------------------------------------------------
+function handleWebhook(req, res) {
+  if (!RAZORPAY_WEBHOOK_SECRET) {
+    // Not configured — acknowledge so Razorpay doesn't retry forever, but log.
+    console.warn("Webhook hit but RAZORPAY_WEBHOOK_SECRET is not set — ignoring.");
+    return res.status(200).json({ ignored: true });
+  }
+
+  const signature = req.headers["x-razorpay-signature"];
+  const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(req.body || "");
+  const expected = crypto.createHmac("sha256", RAZORPAY_WEBHOOK_SECRET).update(raw).digest("hex");
+
+  const valid =
+    typeof signature === "string" &&
+    signature.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+
+  if (!valid) {
+    console.warn("Webhook signature verification failed.");
+    return res.status(400).json({ error: "Invalid signature" });
+  }
+
+  let payload;
+  try { payload = JSON.parse(raw.toString("utf8")); }
+  catch (_) { return res.status(400).json({ error: "Invalid JSON" }); }
+
+  const event = payload.event;
+  const entity = payload.payload?.payment?.entity || payload.payload?.order?.entity || {};
+  const paymentId = entity.id && entity.entity === "payment" ? entity.id
+                  : payload.payload?.payment?.entity?.id;
+
+  if ((event === "payment.captured" || event === "order.paid") && paymentId) {
+    // Recover which items were bought from the order notes we set earlier.
+    const itemsNote = entity.notes?.items || payload.payload?.order?.entity?.notes?.items || "";
+    const items = itemsNote ? itemsNote.split(",").filter(id => catalog.findItem(id)) : [];
+    try {
+      orders.save({
+        paymentId,
+        orderId: entity.order_id || payload.payload?.order?.entity?.id,
+        items,
+        amount: items.length ? catalog.totalFor(items) : (entity.amount ? entity.amount / 100 : undefined),
+        currency: entity.currency || catalog.CURRENCY,
+        source: "webhook",
+        event,
+        status: "paid",
+      });
+      console.log(`Webhook recorded ${event} for payment ${paymentId}`);
+    } catch (e) {
+      console.error("Could not record order from webhook:", e.message);
+    }
+  }
+
+  // Always 200 quickly so Razorpay marks the webhook delivered.
+  res.status(200).json({ received: true });
+}
 
 app.listen(PORT, () => {
   console.log(`Abetworks Store running on http://localhost:${PORT}`);
   if (!rzp) console.log("⚠  Razorpay keys not set — checkout will return 503 until you add them.");
+  if (!RAZORPAY_WEBHOOK_SECRET) console.log("⚠  RAZORPAY_WEBHOOK_SECRET not set — webhook will acknowledge but not record.");
 });
