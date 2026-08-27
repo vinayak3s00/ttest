@@ -1,21 +1,11 @@
-/* Abetworks Store — data + cart logic (vanilla JS, no build step) */
+/* Abetworks Store — cart + Razorpay checkout (vanilla JS, no build step).
+   Catalog/prices come from window.CATALOG (catalog.js), which the server also
+   uses — so the browser and server agree on what exists, and the server prices
+   every order itself. */
 
-const PRODUCTS = [
-  { id: "crm-notion",   tag: "Notion / CRM",  name: "NuCRM Notion Template",        price: 39, blurb: "A full sales CRM in Notion: pipeline stages, lead scoring formulas, activity log and dashboards." },
-  { id: "outreach-pb",  tag: "Playbook",      name: "Multichannel Outreach Playbook", price: 29, blurb: "The exact email + WhatsApp sequences behind 3.2x reply rates, with copy templates and cadence maps." },
-  { id: "revops-sheet", tag: "Spreadsheet",   name: "RevOps Forecast Model",        price: 49, blurb: "A plug-and-play pipeline forecast + quota model. Enter deals, get a defensible number." },
-  { id: "ai-crm-book",  tag: "E-book",        name: "The AI Revenue Stack (2026)",  price: 19, blurb: "120-page field guide on sequencing AI across sales, marketing and support without six disconnected pilots." },
-  { id: "wa-course",    tag: "Course",        name: "WhatsApp Business API Course",  price: 89, blurb: "6 hours of video: templates, opt-in, quality ratings and pricing — never get a number throttled again." },
-  { id: "speed-lead",   tag: "Playbook",      name: "Speed-to-Lead Automation Kit",  price: 24, blurb: "Routing rules, SLA design and the automations that make sub-minute first touch normal." },
-];
+const { PRODUCTS, BUNDLES, findItem } = window.CATALOG;
 
-const BUNDLES = [
-  { id: "starter",   name: "Starter Bundle",   price: 69,  includes: ["crm-notion", "outreach-pb"],               save: "Save $9" },
-  { id: "revops",    name: "RevOps Bundle",    price: 99,  includes: ["revops-sheet", "speed-lead", "ai-crm-book"], save: "Save $12" },
-  { id: "everything",name: "Everything Bundle",price: 199, includes: PRODUCTS.map(p => p.id),                      save: "Save $50" },
-];
-
-const money = n => "$" + n;
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
 let cart = JSON.parse(localStorage.getItem("cart") || "[]");
 
 /* ---------- rendering ---------- */
@@ -34,7 +24,7 @@ function renderProducts() {
 
 function renderBundles() {
   document.getElementById("bundle-grid").innerHTML = BUNDLES.map(b => {
-    const items = b.includes.map(id => PRODUCTS.find(p => p.id === id)?.name).filter(Boolean);
+    const items = b.includes.map(id => findItem(id)?.name).filter(Boolean);
     return `
     <div class="card">
       <span class="tag">${b.save}</span>
@@ -49,12 +39,10 @@ function renderBundles() {
 }
 
 /* ---------- cart ---------- */
-function findItem(id) {
-  return PRODUCTS.find(p => p.id === id) || BUNDLES.find(b => b.id === id);
-}
 function saveCart() { localStorage.setItem("cart", JSON.stringify(cart)); }
 function addToCart(id) { cart.push(id); saveCart(); updateCart(); openCart(); }
 function removeFromCart(idx) { cart.splice(idx, 1); saveCart(); updateCart(); }
+function cartTotal() { return cart.reduce((s, id) => s + (findItem(id)?.price || 0), 0); }
 
 function updateCart() {
   document.getElementById("cart-count").textContent = cart.length;
@@ -66,14 +54,108 @@ function updateCart() {
       return `<div class="cart-row"><span>${it.name}</span><span>${money(it.price)} <button data-remove="${i}" class="linkbtn">✕</button></span></div>`;
     }).join("");
   }
-  const total = cart.reduce((s, id) => s + (findItem(id)?.price || 0), 0);
-  document.getElementById("cart-total").textContent = money(total);
+  document.getElementById("cart-total").textContent = money(cartTotal());
 }
 
 /* ---------- drawer ---------- */
 const drawer = document.getElementById("cart-drawer");
 function openCart() { drawer.classList.add("open"); }
 function closeCart() { drawer.classList.remove("open"); }
+
+/* ---------- checkout (Razorpay) ---------- */
+let RZP_CONFIG = { configured: false, keyId: null, currency: "INR" };
+
+async function loadConfig() {
+  try {
+    const r = await fetch("/api/config");
+    if (r.ok) RZP_CONFIG = await r.json();
+  } catch (_) { /* running as static files without the server */ }
+}
+
+function setCheckoutBusy(busy) {
+  const btn = document.getElementById("checkout-btn");
+  btn.disabled = busy;
+  btn.textContent = busy ? "Processing…" : "Checkout";
+}
+
+async function checkout() {
+  if (!cart.length) return alert("Your cart is empty.");
+
+  if (!RZP_CONFIG.configured || typeof Razorpay === "undefined") {
+    return alert(
+      "Payments aren't configured yet.\n\n" +
+      "Run the Node server (npm start) with your Razorpay keys in .env, " +
+      "then open the site through it (http://localhost:3000)."
+    );
+  }
+
+  setCheckoutBusy(true);
+  try {
+    // 1) Ask the server to create an order (server prices the cart).
+    const orderRes = await fetch("/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: cart }),
+    });
+    const order = await orderRes.json();
+    if (!orderRes.ok) throw new Error(order.error || "Could not create order.");
+
+    // 2) Open Razorpay Checkout.
+    const rzp = new Razorpay({
+      key: order.keyId,
+      amount: order.amount,
+      currency: order.currency,
+      name: "Abetworks Store",
+      description: `${cart.length} item(s)`,
+      order_id: order.orderId,
+      theme: { color: "#2f5fff" },
+      handler: async function (response) {
+        // 3) Verify the payment on the server, then reveal downloads.
+        const verifyRes = await fetch("/api/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...response, items: cart }),
+        });
+        const result = await verifyRes.json();
+        if (verifyRes.ok && result.verified) {
+          showSuccess(result);
+        } else {
+          alert("Payment could not be verified. If you were charged, contact support with your payment ID.");
+        }
+      },
+      modal: { ondismiss: () => setCheckoutBusy(false) },
+    });
+    rzp.on("payment.failed", () => {
+      setCheckoutBusy(false);
+      alert("Payment failed. No charge was made. Please try again.");
+    });
+    rzp.open();
+    setCheckoutBusy(false);
+  } catch (err) {
+    console.error(err);
+    alert(err.message || "Something went wrong starting checkout.");
+    setCheckoutBusy(false);
+  }
+}
+
+/* ---------- success state ---------- */
+function showSuccess(result) {
+  cart = []; saveCart(); updateCart();
+  const links = (result.downloads || []).map(d =>
+    d.url
+      ? `<li><a href="${d.url}" target="_blank" rel="noopener">${d.name}</a></li>`
+      : `<li>${d.name} — <span class="badge-note">download link not set yet</span></li>`
+  ).join("");
+  document.getElementById("cart-items").innerHTML = `
+    <div style="padding:16px 0">
+      <div style="font-size:30px">✅</div>
+      <h3 style="margin:6px 0">Payment successful</h3>
+      <p class="badge-note">Payment ID: ${result.paymentId}</p>
+      <p style="margin:12px 0 6px"><strong>Your downloads</strong></p>
+      <ul style="margin:0; padding-left:18px; line-height:1.9">${links}</ul>
+    </div>`;
+  document.getElementById("cart-total").textContent = money(0);
+}
 
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
@@ -85,11 +167,7 @@ document.addEventListener("click", e => {
 document.getElementById("cart-btn").addEventListener("click", e => { e.preventDefault(); openCart(); });
 document.getElementById("cart-close").addEventListener("click", closeCart);
 document.getElementById("cart-overlay").addEventListener("click", closeCart);
-document.getElementById("checkout-btn").addEventListener("click", () => {
-  if (!cart.length) return alert("Your cart is empty.");
-  const total = cart.reduce((s, id) => s + (findItem(id)?.price || 0), 0);
-  alert(`Demo checkout — ${cart.length} item(s), total ${money(total)}.\n\nConnect Stripe or Razorpay in store.js to accept real payments and deliver download links.`);
-});
+document.getElementById("checkout-btn").addEventListener("click", checkout);
 
 document.getElementById("year").textContent = new Date().getFullYear();
-renderProducts(); renderBundles(); updateCart();
+renderProducts(); renderBundles(); updateCart(); loadConfig();

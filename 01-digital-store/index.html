@@ -83,7 +83,7 @@
     <div class="cart-foot">
       <div class="cart-total">Total: <span id="cart-total">$0</span></div>
       <button class="btn btn-primary" id="checkout-btn" style="width:100%">Checkout</button>
-      <p class="badge-note center" style="margin:10px 0 0">Demo checkout — connect Stripe/Razorpay to accept real payments.</p>
+      <p class="badge-note center" style="margin:10px 0 0">Secure checkout via Razorpay. Run the server with your keys to accept real payments.</p>
     </div>
   </div>
   <div class="cart-overlay" id="cart-overlay"></div>
@@ -96,6 +96,8 @@
   </div>
 </footer>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="catalog.js"></script>
 <script src="store.js"></script>
 </body>
 </html>
