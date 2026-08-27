@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The RevOps Brief — a paid newsletter &amp; community for revenue teams</title>
+<meta name="description" content="A weekly newsletter and private community for people who run sales, ops and growth. Free digest, paid membership for the playbooks, templates and live sessions." />
+<link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="index.html"><span class="dot"></span> The RevOps Brief</a>
+    <nav class="nav-links">
+      <a href="#plans">Membership</a>
+      <a href="#inside">What's inside</a>
+      <a href="#members">Members area</a>
+      <a class="btn btn-primary" href="#join">Join</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow">Weekly · Written by operators</span>
+    <h1>The brief revenue teams read before Monday standup.</h1>
+    <p class="lead">One sharp email a week on sales, ops and growth. Free digest for everyone; members get the full playbooks, templates, benchmark data and a private community.</p>
+
+    <!-- FREE SIGNUP -->
+    <form id="free-form" class="signup">
+      <input type="email" id="free-email" placeholder="you@company.com" required />
+      <button class="btn btn-primary" type="submit">Get the free digest</button>
+    </form>
+    <div class="trust"><span>Free every week</span><span>No spam, unsubscribe anytime</span><span>4,200+ operators</span></div>
+    <p id="free-msg" class="badge-note" style="margin-top:10px"></p>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="stats">
+      <div class="stat"><div class="num">4,200+</div><div class="lbl">Subscribers</div></div>
+      <div class="stat"><div class="num">52</div><div class="lbl">Issues a year</div></div>
+      <div class="stat"><div class="num">120+</div><div class="lbl">Templates in the vault</div></div>
+      <div class="stat"><div class="num">2×</div><div class="lbl">Live sessions monthly</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT'S INSIDE -->
+<section class="section" id="inside">
+  <div class="container">
+    <h2>What's inside</h2>
+    <p class="sub">The free digest earns the open. Membership is where the compounding value lives.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="tag">Free</span><h3>The weekly digest</h3><p>One idea, one teardown and one tool worth your time — every Thursday.</p></div>
+      <div class="card"><span class="tag">Members</span><h3>Full playbooks</h3><p>The step-by-step versions with the spreadsheets, scripts and SLAs attached.</p></div>
+      <div class="card"><span class="tag">Members</span><h3>Template vault</h3><p>120+ CRM, outreach and reporting templates, updated monthly.</p></div>
+      <div class="card"><span class="tag">Members</span><h3>Private community</h3><p>A quiet, high-signal group of operators — no lurkers, no pitching.</p></div>
+      <div class="card"><span class="tag">Members</span><h3>Live sessions</h3><p>Two calls a month: a teardown and an AMA. Recordings if you miss them.</p></div>
+      <div class="card"><span class="tag">Members</span><h3>Benchmark data</h3><p>Reply rates, sales-cycle and resolution medians you can actually compare against.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section class="section section-alt" id="plans">
+  <div class="container" id="join">
+    <h2>Membership</h2>
+    <p class="sub">Cancel anytime. Annual saves two months.</p>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="tag">Free</span><h3>Digest</h3><div class="price">$0</div>
+        <p style="margin-top:12px">The weekly email · Public archive</p>
+        <button class="btn btn-ghost" data-plan="free" style="margin-top:auto">Subscribe free</button>
+      </div>
+      <div class="card" style="border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-soft)">
+        <span class="tag">Most popular</span><h3>Member — Monthly</h3><div class="price">$15<span style="font-size:14px;color:var(--muted)"> /mo</span></div>
+        <p style="margin-top:12px">Everything free · Playbooks · Template vault · Community · Live sessions · Benchmarks</p>
+        <button class="btn btn-primary" data-plan="monthly" style="margin-top:auto">Become a member</button>
+      </div>
+      <div class="card">
+        <span class="tag">Save 2 months</span><h3>Member — Annual</h3><div class="price">$150<span style="font-size:14px;color:var(--muted)"> /yr</span></div>
+        <p style="margin-top:12px">Everything in Member, billed yearly · Founding-member badge</p>
+        <button class="btn btn-ghost" data-plan="annual" style="margin-top:auto">Join annually</button>
+      </div>
+    </div>
+    <p class="badge-note center" style="margin-top:16px">Demo checkout — connect Stripe, Razorpay or a platform like Substack/Memberful to accept real subscriptions.</p>
+  </div>
+</section>
+
+<!-- MEMBERS AREA (GATED) -->
+<section class="section" id="members">
+  <div class="container">
+    <h2>Members area</h2>
+    <p class="sub">This content is gated. It appears once someone has an active membership.</p>
+
+    <div id="locked" class="card center" style="align-items:center; padding:48px">
+      <div style="font-size:34px">🔒</div>
+      <h3>Members only</h3>
+      <p style="max-width:40ch">The playbooks, template vault and community live here. Join to unlock — or if you're already a member, sign in.</p>
+      <div class="hero-actions" style="justify-content:center">
+        <a class="btn btn-primary" href="#join">Become a member</a>
+        <button class="btn btn-ghost" id="signin-btn">I'm already a member</button>
+      </div>
+    </div>
+
+    <div id="unlocked" class="grid grid-3" style="display:none">
+      <div class="card"><span class="tag">Playbook</span><h3>Speed-to-lead in 5 minutes</h3><p>The routing rules + automations, with the spreadsheet.</p><a class="btn btn-ghost" href="#" style="margin-top:auto">Open</a></div>
+      <div class="card"><span class="tag">Vault</span><h3>120+ templates</h3><p>CRM, outreach and reporting templates, updated monthly.</p><a class="btn btn-ghost" href="#" style="margin-top:auto">Browse vault</a></div>
+      <div class="card"><span class="tag">Community</span><h3>The private group</h3><p>This month's threads and the live-session calendar.</p><a class="btn btn-ghost" href="#" style="margin-top:auto">Enter community</a></div>
+    </div>
+    <p class="center" style="margin-top:16px"><button class="linkbtn" id="signout-btn" style="display:none">Sign out (demo)</button></p>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div>© <span id="year"></span> The RevOps Brief · A subscription &amp; community channel.</div>
+    <div>Free digest · Membership from $15/mo · <a href="mailto:hello@abetworks.example">hello@abetworks.example</a></div>
+  </div>
+</footer>
+
+<script src="community.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abetworks Store — Templates, e-books &amp; courses that ship revenue</title>
+<meta name="description" content="Buy-once digital products for revenue teams: CRM templates, outreach playbooks, e-books and courses. Built by the Abetworks team." />
+<link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+
+<!-- NAV -->
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="index.html"><span class="dot"></span> Abetworks Store</a>
+    <nav class="nav-links">
+      <a href="#catalog">Products</a>
+      <a href="#bundles">Bundles</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-ghost" href="#" id="cart-btn">Cart (<span id="cart-count">0</span>)</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow">Buy once · Own forever</span>
+    <h1>Digital products that ship revenue, not shelfware.</h1>
+    <p class="lead">Templates, playbooks, e-books and courses from the team behind Abetworks — the AI business suite. Download instantly. No subscription, no fluff.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="#catalog">Browse products</a>
+      <a class="btn btn-ghost btn-lg" href="#bundles">See bundles</a>
+    </div>
+    <div class="trust">
+      <span>Instant download</span>
+      <span>Lifetime updates</span>
+      <span>7-day refund</span>
+      <span>Made for revenue teams</span>
+    </div>
+  </div>
+</section>
+
+<!-- CATALOG -->
+<section class="section section-alt" id="catalog">
+  <div class="container">
+    <h2>The catalog</h2>
+    <p class="sub">Every product is built once and sold forever — the passive-income engine of the store.</p>
+    <div class="grid grid-3" id="product-grid"><!-- injected by JS --></div>
+  </div>
+</section>
+
+<!-- BUNDLES -->
+<section class="section" id="bundles">
+  <div class="container">
+    <h2>Bundles that pay for themselves</h2>
+    <p class="sub">Buy the stack instead of the pieces. One checkout, everything included.</p>
+    <div class="grid grid-3" id="bundle-grid"><!-- injected by JS --></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section section-alt" id="faq">
+  <div class="container">
+    <h2>Questions buyers ask first</h2>
+    <div class="grid grid-2" style="margin-top:24px">
+      <div class="card"><h3>Is this a subscription?</h3><p>No. Everything here is buy-once. You get lifetime access and free updates to whatever you purchased.</p></div>
+      <div class="card"><h3>What format are the products?</h3><p>Notion templates, editable spreadsheets, PDFs and video courses — delivered as an instant download link after checkout.</p></div>
+      <div class="card"><h3>Do you offer refunds?</h3><p>Yes — 7 days, no questions asked, if a product isn't what you expected.</p></div>
+      <div class="card"><h3>Can my whole team use it?</h3><p>Single-seat by default. Team licences are available on bundles — contact us for volume pricing.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CART DRAWER -->
+<aside id="cart-drawer" aria-hidden="true">
+  <div class="cart-panel">
+    <div class="cart-head">
+      <strong>Your cart</strong>
+      <button id="cart-close" class="btn btn-ghost" style="padding:6px 12px">Close</button>
+    </div>
+    <div id="cart-items"></div>
+    <div class="cart-foot">
+      <div class="cart-total">Total: <span id="cart-total">$0</span></div>
+      <button class="btn btn-primary" id="checkout-btn" style="width:100%">Checkout</button>
+      <p class="badge-note center" style="margin:10px 0 0">Demo checkout — connect Stripe/Razorpay to accept real payments.</p>
+    </div>
+  </div>
+  <div class="cart-overlay" id="cart-overlay"></div>
+</aside>
+
+<footer class="footer">
+  <div class="container">
+    <div>© <span id="year"></span> Abetworks Store · A digital-products channel.</div>
+    <div>Instant delivery · 7-day refund · <a href="mailto:hello@abetworks.example">hello@abetworks.example</a></div>
+  </div>
+</footer>
+
+<script src="store.js"></script>
+</body>
+</html>

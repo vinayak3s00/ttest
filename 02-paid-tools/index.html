@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abetworks Tools — Free calculators, premium exports</title>
+<meta name="description" content="Free revenue-ops tools: consolidation savings calculator, speed-to-lead SLA planner and more. Upgrade to Pro for exports, benchmarks and saved scenarios." />
+<link rel="stylesheet" href="brand.css" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="index.html"><span class="dot"></span> Abetworks Tools</a>
+    <nav class="nav-links">
+      <a href="#calc">Calculator</a>
+      <a href="#tools">All tools</a>
+      <a href="#pro">Pro</a>
+      <a class="btn btn-primary" href="#pro">Upgrade</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <span class="eyebrow">Free tools · Premium power-ups</span>
+    <h1>Free tools that earn their keep.</h1>
+    <p class="lead">Use the calculators free, forever. Upgrade to Pro when you need exportable reports, industry benchmarks and saved scenarios — the classic freemium engine.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="#calc">Try the calculator</a>
+      <a class="btn btn-ghost btn-lg" href="#pro">See Pro</a>
+    </div>
+    <div class="trust"><span>No signup to try</span><span>Instant results</span><span>Cancel Pro anytime</span></div>
+  </div>
+</section>
+
+<!-- FREE CALCULATOR -->
+<section class="section section-alt" id="calc">
+  <div class="container">
+    <h2>Consolidation savings calculator</h2>
+    <p class="sub">Model what your team would save by moving off a stack of point tools onto one platform.</p>
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <label class="fld">Number of seats
+          <input type="number" id="seats" value="25" min="1" />
+        </label>
+        <label class="fld">Current cost per seat / month ($)
+          <input type="number" id="perseat" value="318" min="0" />
+        </label>
+        <label class="fld">Target platform cost per seat / month ($)
+          <input type="number" id="target" value="142" min="0" />
+        </label>
+        <label class="fld">Ops hours lost weekly to integrations
+          <input type="number" id="opshrs" value="19" min="0" />
+        </label>
+        <label class="fld">Blended hourly cost ($)
+          <input type="number" id="rate" value="30" min="0" />
+        </label>
+      </div>
+      <div class="card" style="background:var(--brand-soft); border-color:#d5deff">
+        <h3 class="mt-0">Your result</h3>
+        <div class="result-row"><span>Current annual tool spend</span><strong id="r-current">—</strong></div>
+        <div class="result-row"><span>Platform annual spend</span><strong id="r-target">—</strong></div>
+        <div class="result-row"><span>Ops time recovered / year</span><strong id="r-ops">—</strong></div>
+        <hr style="border:none;border-top:1px solid #cdd8ff;margin:14px 0" />
+        <div class="result-row big"><span>Total annual saving</span><strong id="r-total">—</strong></div>
+        <button class="btn btn-primary" id="calc-btn" style="width:100%;margin-top:16px">Calculate</button>
+        <button class="btn btn-ghost" id="export-btn" style="width:100%;margin-top:10px">⬇ Export PDF report <span class="lock">Pro</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ALL TOOLS -->
+<section class="section" id="tools">
+  <div class="container">
+    <h2>The tool library</h2>
+    <p class="sub">Free to use. Pro unlocks exports, saved scenarios and benchmark data on every one.</p>
+    <div class="grid grid-3">
+      <div class="card"><span class="tag">Live</span><h3>Consolidation calculator</h3><p>Compare a point-tool stack against one platform and see annual savings.</p><a class="btn btn-ghost" href="#calc" style="margin-top:auto">Open</a></div>
+      <div class="card"><span class="tag">Live</span><h3>Speed-to-lead SLA planner</h3><p>Set response targets and see the staffing + automation needed to hit them.</p><a class="btn btn-ghost" href="#calc" style="margin-top:auto">Open</a></div>
+      <div class="card"><span class="tag">Pro</span><h3>Deliverability grader</h3><p>Score your sending domain setup (SPF, DKIM, DMARC) and get a fix list.</p><a class="btn btn-ghost" href="#pro" style="margin-top:auto">Unlock</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRO -->
+<section class="section section-alt" id="pro">
+  <div class="container">
+    <h2>Upgrade to Pro</h2>
+    <p class="sub">The tools stay free. Pro adds the parts that make them shareable and repeatable.</p>
+    <div class="grid grid-3">
+      <div class="card">
+        <span class="tag">Free</span><h3>Starter</h3><div class="price">$0</div>
+        <p style="margin-top:12px">All calculators · On-screen results · No signup</p>
+        <a class="btn btn-ghost" href="#calc" style="margin-top:auto">Use free</a>
+      </div>
+      <div class="card" style="border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-soft)">
+        <span class="tag">Most popular</span><h3>Pro</h3><div class="price">$12<span style="font-size:14px;color:var(--muted)"> /mo</span></div>
+        <p style="margin-top:12px">Everything free · PDF/CSV export · Industry benchmarks · Saved scenarios · Shareable links</p>
+        <button class="btn btn-primary" id="buy-pro" style="margin-top:auto">Start Pro</button>
+      </div>
+      <div class="card">
+        <span class="tag">Teams</span><h3>Team</h3><div class="price">$49<span style="font-size:14px;color:var(--muted)"> /mo</span></div>
+        <p style="margin-top:12px">Everything Pro · 10 seats · White-labelled reports · Priority support</p>
+        <button class="btn btn-ghost" id="buy-team" style="margin-top:auto">Contact sales</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div>© <span id="year"></span> Abetworks Tools · A freemium tools channel.</div>
+    <div>Free forever · Pro from $12/mo · <a href="mailto:hello@abetworks.example">hello@abetworks.example</a></div>
+  </div>
+</footer>
+
+<script src="tools.js"></script>
+</body>
+</html>
