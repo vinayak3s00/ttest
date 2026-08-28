@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Abetworks Tools — quality tools for revenue teams</title>
+<meta name="description" content="Fast, genuinely useful tools for marketing and revenue ops: UTM builder, ROI calculator, CSV cleaner, email signature generator, QR codes and more. Free to use; Pro unlocks batch, export and higher limits." />
+<link rel="stylesheet" href="brand.css" />
+<link rel="stylesheet" href="tools.css" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="#"><span class="dot"></span> Abetworks Tools</a>
+    <nav class="nav-links">
+      <a href="#tools">Tools</a>
+      <a href="#" id="pro-badge" class="pro-badge" hidden>★ Pro active</a>
+      <button class="btn btn-primary" id="upgrade-nav">Upgrade to Pro</button>
+    </nav>
+  </div>
+</header>
+
+<div class="app container">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="side-title">Tools</div>
+    <nav id="tool-nav"><!-- injected --></nav>
+    <div class="side-pro card">
+      <strong>Pro — Lifetime</strong>
+      <p id="pro-price" class="badge-note" style="margin:6px 0 10px">₹—, one-time</p>
+      <ul class="pro-list">
+        <li>Batch / bulk processing</li>
+        <li>CSV &amp; file downloads</li>
+        <li>Higher limits, no watermarks</li>
+        <li>Saved presets</li>
+      </ul>
+      <button class="btn btn-primary" id="upgrade-side" style="width:100%">Upgrade</button>
+      <button class="linkbtn" id="restore-btn" style="width:100%;margin-top:8px">Restore purchase</button>
+    </div>
+  </aside>
+
+  <!-- TOOL PANE -->
+  <main id="tool-pane" class="tool-pane"><!-- injected --></main>
+</div>
+
+<!-- UPGRADE MODAL -->
+<div id="upgrade-modal" class="modal" hidden>
+  <div class="modal-card card">
+    <button class="modal-close linkbtn" id="modal-close">✕</button>
+    <h2 style="margin-top:0" id="modal-title">Upgrade to Pro</h2>
+    <p id="modal-blurb" class="badge-note"></p>
+    <div class="price-line"><span id="modal-price">₹—</span> <span class="badge-note">one-time · lifetime</span></div>
+    <label class="fld">Email (for your receipt &amp; license)
+      <input type="email" id="buyer-email" placeholder="you@company.com" />
+    </label>
+    <button class="btn btn-primary btn-lg" id="pay-btn" style="width:100%">Pay &amp; unlock Pro</button>
+    <p class="badge-note center" style="margin:10px 0 0">Secure payment via Razorpay. Run the server with your keys to accept real payments.</p>
+    <div id="modal-msg" class="badge-note center" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <div>© <span id="year"></span> Abetworks Tools · Part of the Abetworks suite.</div>
+    <div>Free forever · Pro from ₹499 · <a href="https://abetworks.in">abetworks.in</a></div>
+  </div>
+</footer>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="plan.js"></script>
+<script src="tools/qr.js"></script>
+<script src="tools/index.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

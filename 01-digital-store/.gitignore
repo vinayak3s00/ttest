@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+
+# Order log (runtime data — do not commit real customer orders)
+private/orders.json
+private/orders.json.tmp
