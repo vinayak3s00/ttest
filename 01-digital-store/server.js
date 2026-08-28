@@ -228,6 +228,39 @@ app.get("/api/admin/orders", requireAdmin, (req, res) => {
   });
 });
 
+// Escape a single CSV field per RFC 4180: wrap in quotes if it contains a
+// comma, quote or newline, and double any embedded quotes.
+function csvField(value) {
+  const s = value === undefined || value === null ? "" : String(value);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+// Admin CSV export: a downloadable spreadsheet of every recorded order.
+app.get("/api/admin/orders.csv", requireAdmin, (req, res) => {
+  const all = [...orders.list()].sort((a, b) =>
+    String(b.createdAt).localeCompare(String(a.createdAt)));
+
+  const headers = [
+    "createdAt", "updatedAt", "paymentId", "orderId",
+    "items", "amount", "currency", "source", "event", "status",
+  ];
+  const lines = [headers.join(",")];
+  for (const o of all) {
+    lines.push([
+      o.createdAt, o.updatedAt, o.paymentId, o.orderId,
+      (o.items || []).join(" | "), o.amount, o.currency,
+      o.source, o.event, o.status,
+    ].map(csvField).join(","));
+  }
+  // Prepend a UTF-8 BOM so Excel opens ₹/accented text correctly.
+  const csv = "\uFEFF" + lines.join("\r\n") + "\r\n";
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="orders-${stamp}.csv"`);
+  res.send(csv);
+});
+
 // The admin page itself is behind the same auth (served explicitly, not static).
 app.get("/admin", requireAdmin, (req, res) => {
   res.sendFile(require("path").join(__dirname, "private", "admin.html"));

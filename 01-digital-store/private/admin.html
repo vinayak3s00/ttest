@@ -34,7 +34,10 @@
 
 <main class="container">
   <div class="admin-head">
-    <button class="btn btn-ghost refresh" id="refresh">↻ Refresh</button>
+    <span class="refresh">
+      <a class="btn btn-primary" id="export" href="/api/admin/orders.csv">⬇ Export CSV</a>
+      <button class="btn btn-ghost" id="refresh">↻ Refresh</button>
+    </span>
     <h1 style="margin:0 0 4px">Orders</h1>
     <p class="muted" style="margin:0">Recorded from verified checkouts and Razorpay webhooks.</p>
   </div>

@@ -29,6 +29,7 @@ A digital-products storefront (templates, e-books, courses, bundles) with a
 | `GET /api/order/:paymentId` | Look up a recorded order (e.g. to re-show downloads) |
 | `GET /admin` | Password-protected orders dashboard (HTML) |
 | `GET /api/admin/orders` | Password-protected orders + revenue summary (JSON) |
+| `GET /api/admin/orders.csv` | Password-protected CSV export of all orders (download) |
 
 ## Files
 
@@ -85,6 +86,10 @@ A simple orders dashboard lives at **`/admin`**, protected by HTTP Basic auth.
 It shows total revenue (from paid orders), order counts, a breakdown by source
 (`verify` vs `webhook`), and a table of every recorded order. The page is served
 only behind auth, and the data comes from `GET /api/admin/orders` (same auth).
+
+Use the **Export CSV** button (or `GET /api/admin/orders.csv`) to download every
+order as a spreadsheet — handy for accounting, GST filing and reconciliation.
+The file includes a UTF-8 BOM so Excel renders ₹ and accented text correctly.
 
 > Basic auth is fine for a single operator over HTTPS. If you add multiple
 > admins or need sessions, swap `requireAdmin` in `server.js` for a real
