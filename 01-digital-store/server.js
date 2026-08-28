@@ -21,7 +21,6 @@
    ========================================================================== */
 
 require("dotenv").config();
-const path = require("path");
 const crypto = require("crypto");
 const express = require("express");
 const Razorpay = require("razorpay");
@@ -211,34 +210,61 @@ function handleWebhook(req, res) {
   catch (_) { return res.status(400).json({ error: "Invalid JSON" }); }
 
   const event = payload.event;
-  const entity = payload.payload?.payment?.entity || payload.payload?.order?.entity || {};
-  const paymentId = entity.id && entity.entity === "payment" ? entity.id
-                  : payload.payload?.payment?.entity?.id;
 
-  if ((event === "payment.captured" || event === "order.paid") && paymentId) {
-    // Recover which items were bought from the order notes we set earlier.
-    const itemsNote = entity.notes?.items || payload.payload?.order?.entity?.notes?.items || "";
+  if (event === "payment.captured" || event === "order.paid") {
+    // A webhook payload may carry a payment entity, an order entity, or both.
+    // Pull the fields we need from whichever is present so neither event type
+    // is silently dropped.
+    const paymentEntity = payload.payload?.payment?.entity || null;
+    const orderEntity = payload.payload?.order?.entity || null;
+
+    // We key our order log by paymentId. Prefer the real payment id; for an
+    // order.paid event that lacks one, fall back to the order id so the sale
+    // is still recorded (and later merged when payment.captured arrives).
+    const paymentId = paymentEntity?.id || orderEntity?.id || null;
+    const orderId = paymentEntity?.order_id || orderEntity?.id || null;
+
+    // Recover which items were bought from the order notes we set at creation
+    // (notes may live on either entity).
+    const itemsNote = paymentEntity?.notes?.items || orderEntity?.notes?.items || "";
     const items = itemsNote ? itemsNote.split(",").filter(id => catalog.findItem(id)) : [];
-    try {
-      orders.save({
-        paymentId,
-        orderId: entity.order_id || payload.payload?.order?.entity?.id,
-        items,
-        amount: items.length ? catalog.totalFor(items) : (entity.amount ? entity.amount / 100 : undefined),
-        currency: entity.currency || catalog.CURRENCY,
-        source: "webhook",
-        event,
-        status: "paid",
-      });
-      console.log(`Webhook recorded ${event} for payment ${paymentId}`);
-    } catch (e) {
-      console.error("Could not record order from webhook:", e.message);
+
+    // Amount: trust our own catalog when we know the items; otherwise fall back
+    // to the entity amount (Razorpay reports paise).
+    const entityAmount = paymentEntity?.amount ?? orderEntity?.amount;
+    const amount = items.length
+      ? catalog.totalFor(items)
+      : (typeof entityAmount === "number" ? entityAmount / 100 : undefined);
+
+    if (paymentId) {
+      try {
+        orders.save({
+          paymentId,
+          orderId,
+          items,
+          amount,
+          currency: paymentEntity?.currency || orderEntity?.currency || catalog.CURRENCY,
+          source: "webhook",
+          event,
+          status: "paid",
+        });
+        console.log(`Webhook recorded ${event} for ${paymentId}`);
+      } catch (e) {
+        console.error("Could not record order from webhook:", e.message);
+      }
+    } else {
+      console.warn(`Webhook ${event} had no payment/order id — skipped.`);
     }
   }
 
   // Always 200 quickly so Razorpay marks the webhook delivered.
   res.status(200).json({ received: true });
 }
+
+// Unknown API routes should return JSON 404, not the static/HTML fallthrough.
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: "Unknown API route." });
+});
 
 app.listen(PORT, () => {
   console.log(`Abetworks Store running on http://localhost:${PORT}`);
