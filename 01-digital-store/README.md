@@ -27,6 +27,8 @@ A digital-products storefront (templates, e-books, courses, bundles) with a
 | `POST /api/verify` | Verifies the payment signature, records the order, returns downloads |
 | `POST /api/webhook` | Razorpay server-to-server confirmation (verified against the webhook secret) |
 | `GET /api/order/:paymentId` | Look up a recorded order (e.g. to re-show downloads) |
+| `GET /admin` | Password-protected orders dashboard (HTML) |
+| `GET /api/admin/orders` | Password-protected orders + revenue summary (JSON) |
 
 ## Files
 
@@ -35,10 +37,11 @@ A digital-products storefront (templates, e-books, courses, bundles) with a
 | `index.html` | Storefront markup (loads Razorpay Checkout + `catalog.js` + `store.js`) |
 | `store.js` | Cart UI + Razorpay Checkout flow |
 | `catalog.js` | **Shared** products/bundles/prices — used by browser *and* server |
-| `server.js` | Express backend: create-order, verify, webhook, order lookup, static hosting |
+| `server.js` | Express backend: create-order, verify, webhook, order lookup, admin, static hosting |
 | `private/downloads.js` | **Server-only** map of item → download URL (replace placeholders; blocked from HTTP access) |
 | `private/orders.js` | **Server-only** append-only order log (writes `private/orders.json`) |
-| `.env.example` | Where your Razorpay keys + webhook secret go |
+| `private/admin.html` | Admin dashboard page (served only behind auth via `/admin`) |
+| `.env.example` | Where your Razorpay keys, webhook secret + admin credentials go |
 
 ## Run locally
 
@@ -72,6 +75,21 @@ The webhook ensures no paid order is lost. To enable it:
 > Locally you can expose your server with a tunnel (e.g. `ngrok http 3000`) and
 > point the webhook URL at the tunnel to test end-to-end.
 
+## Admin dashboard
+
+A simple orders dashboard lives at **`/admin`**, protected by HTTP Basic auth.
+
+1. Set `ADMIN_USER` and `ADMIN_PASSWORD` in `.env` (or your host's env vars).
+2. Open `http://localhost:3000/admin` and enter those credentials when prompted.
+
+It shows total revenue (from paid orders), order counts, a breakdown by source
+(`verify` vs `webhook`), and a table of every recorded order. The page is served
+only behind auth, and the data comes from `GET /api/admin/orders` (same auth).
+
+> Basic auth is fine for a single operator over HTTPS. If you add multiple
+> admins or need sessions, swap `requireAdmin` in `server.js` for a real
+> auth layer.
+
 ## Before going live
 
 1. Replace the placeholder URLs in `private/downloads.js` with your real files
@@ -89,8 +107,9 @@ Because this project has a backend, deploy it as a **Web Service**:
 2. **Root Directory:** `01-digital-store`
 3. **Build Command:** `npm install`
 4. **Start Command:** `npm start`
-5. Add environment variables `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
-   (once you create the webhook) `RAZORPAY_WEBHOOK_SECRET`.
+5. Add environment variables `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   (once you create the webhook) `RAZORPAY_WEBHOOK_SECRET`, plus `ADMIN_USER`
+   and `ADMIN_PASSWORD` for the dashboard.
 6. Deploy. Render provides `PORT` automatically.
 
 > Note: on Render's default disk, `private/orders.json` is ephemeral and resets

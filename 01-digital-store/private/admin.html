@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Store Admin — Orders</title>
+<link rel="stylesheet" href="/brand.css" />
+<style>
+  body { background: var(--canvas); }
+  .admin-head { padding: 28px 0 10px; }
+  .refresh { float: right; }
+  table.orders { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.orders th, table.orders td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.orders th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; background: var(--canvas); position: sticky; top: 0; }
+  .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .pill.paid { color: var(--accent); background: #e7f8f1; }
+  .pill.verify { color: var(--brand); background: var(--brand-soft); }
+  .pill.webhook { color: var(--warn); background: #fff6e6; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-soft); }
+  .muted { color: var(--muted); }
+  .empty { padding: 48px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="/admin"><span class="dot"></span> Store Admin</a>
+    <nav class="nav-links">
+      <a href="/" target="_blank">View storefront ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div class="admin-head">
+    <button class="btn btn-ghost refresh" id="refresh">↻ Refresh</button>
+    <h1 style="margin:0 0 4px">Orders</h1>
+    <p class="muted" style="margin:0">Recorded from verified checkouts and Razorpay webhooks.</p>
+  </div>
+
+  <section class="section" style="padding:20px 0">
+    <div class="stats" id="summary">
+      <div class="stat"><div class="num" id="s-revenue">—</div><div class="lbl">Revenue (paid)</div></div>
+      <div class="stat"><div class="num" id="s-paid">—</div><div class="lbl">Paid orders</div></div>
+      <div class="stat"><div class="num" id="s-total">—</div><div class="lbl">Total records</div></div>
+      <div class="stat"><div class="num" id="s-sources">—</div><div class="lbl">By source</div></div>
+    </div>
+  </section>
+
+  <div class="card" style="padding:0; overflow-x:auto; margin-bottom:60px">
+    <table class="orders">
+      <thead>
+        <tr>
+          <th>When</th><th>Payment ID</th><th>Order ID</th><th>Items</th>
+          <th>Amount</th><th>Source</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  const money = (n, cur) => (cur === "INR" ? "₹" : "") + Number(n || 0).toLocaleString("en-IN");
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  async function load() {
+    const rows = document.getElementById("rows");
+    rows.innerHTML = `<tr><td colspan="7" class="empty">Loading…</td></tr>`;
+    try {
+      // Credentials are sent automatically by the browser after the Basic-auth prompt.
+      const res = await fetch("/api/admin/orders");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const cur = data.summary.currency;
+
+      document.getElementById("s-revenue").textContent = money(data.summary.revenue, cur);
+      document.getElementById("s-paid").textContent = data.summary.paidCount;
+      document.getElementById("s-total").textContent = data.summary.count;
+      document.getElementById("s-sources").textContent =
+        Object.entries(data.summary.bySource).map(([k, v]) => `${k}:${v}`).join("  ") || "—";
+
+      if (!data.orders.length) {
+        rows.innerHTML = `<tr><td colspan="7" class="empty">No orders yet. They'll appear here after a verified payment or webhook.</td></tr>`;
+        return;
+      }
+      rows.innerHTML = data.orders.map(o => `
+        <tr>
+          <td class="mono">${esc((o.createdAt || "").replace("T", " ").slice(0, 19))}</td>
+          <td class="mono">${esc(o.paymentId)}</td>
+          <td class="mono">${esc(o.orderId || "—")}</td>
+          <td>${(o.items || []).map(esc).join("<br>") || "<span class='muted'>—</span>"}</td>
+          <td>${money(o.amount, cur)}</td>
+          <td><span class="pill ${o.source === "webhook" ? "webhook" : "verify"}">${esc(o.source || "—")}</span></td>
+          <td><span class="pill ${o.status === "paid" ? "paid" : ""}">${esc(o.status || "—")}</span></td>
+        </tr>`).join("");
+    } catch (err) {
+      rows.innerHTML = `<tr><td colspan="7" class="empty">Could not load orders (${esc(err.message)}).</td></tr>`;
+    }
+  }
+
+  document.getElementById("refresh").addEventListener("click", load);
+  load();
+</script>
+</body>
+</html>

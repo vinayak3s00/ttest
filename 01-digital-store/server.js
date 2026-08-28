@@ -178,6 +178,62 @@ app.get("/api/order/:paymentId", (req, res) => {
 });
 
 // --------------------------------------------------------------------------
+// Admin dashboard — HTTP Basic auth gated by ADMIN_USER / ADMIN_PASSWORD.
+// Protects both the /admin page and the /api/admin/* data endpoints.
+// --------------------------------------------------------------------------
+const { ADMIN_USER, ADMIN_PASSWORD } = process.env;
+
+function timingSafeStrEqual(a, b) {
+  const ab = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb);
+}
+
+function requireAdmin(req, res, next) {
+  if (!ADMIN_USER || !ADMIN_PASSWORD) {
+    return res.status(503).json({
+      error: "Admin not configured",
+      hint: "Set ADMIN_USER and ADMIN_PASSWORD (see .env.example).",
+    });
+  }
+  const header = req.headers.authorization || "";
+  const [scheme, encoded] = header.split(" ");
+  if (scheme === "Basic" && encoded) {
+    const [user, pass] = Buffer.from(encoded, "base64").toString("utf8").split(":");
+    // Evaluate both comparisons to avoid short-circuit timing leaks.
+    const userOk = timingSafeStrEqual(user || "", ADMIN_USER);
+    const passOk = timingSafeStrEqual(pass || "", ADMIN_PASSWORD);
+    if (userOk && passOk) return next();
+  }
+  res.set("WWW-Authenticate", 'Basic realm="Abetworks Store Admin", charset="UTF-8"');
+  return res.status(401).json({ error: "Authentication required." });
+}
+
+// Admin data: all recorded orders + a revenue summary.
+app.get("/api/admin/orders", requireAdmin, (req, res) => {
+  const all = orders.list();
+  const paid = all.filter(o => o.status === "paid");
+  const revenue = paid.reduce((sum, o) => sum + (typeof o.amount === "number" ? o.amount : 0), 0);
+  const bySource = all.reduce((acc, o) => { acc[o.source || "unknown"] = (acc[o.source || "unknown"] || 0) + 1; return acc; }, {});
+  res.json({
+    summary: {
+      count: all.length,
+      paidCount: paid.length,
+      revenue,
+      currency: catalog.CURRENCY,
+      bySource,
+    },
+    // Newest first.
+    orders: [...all].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+  });
+});
+
+// The admin page itself is behind the same auth (served explicitly, not static).
+app.get("/admin", requireAdmin, (req, res) => {
+  res.sendFile(require("path").join(__dirname, "private", "admin.html"));
+});
+
+// --------------------------------------------------------------------------
 // Razorpay webhook: server-to-server confirmation. Razorpay signs the RAW
 // body with your webhook secret (X-Razorpay-Signature). We verify it and
 // record the order, so a paid sale is never lost if the browser flow drops.
