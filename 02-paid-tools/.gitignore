@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+
+# License log (runtime data — do not commit real customer licenses)
+private/licenses.json
+private/licenses.json.tmp
